@@ -546,6 +546,11 @@ function get_vector!(M::ProductManifold, X, p, Xⁱ, B::AbstractBasis)
     end
     return X
 end
+# the generic fallback would switch to an orthonormal basis, but every factor may have
+# its own orthogonal basis, which `get_vector!` above passes on to them
+function get_vector_orthogonal!(M::ProductManifold, X, p, Xⁱ, N)
+    return get_vector!(M, X, p, Xⁱ, DefaultOrthogonalBasis(N))
+end
 function get_vector!(
         M::ProductManifold, X, p, Xⁱ, B::CachedBasis{𝔽, <:AbstractBasis{𝔽}, <:ProductBasisData},
     ) where {𝔽}

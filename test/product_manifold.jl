@@ -703,3 +703,39 @@ using RecursiveArrayTools
         @test X isa ArrayPartition{Float64, Tuple{ManifoldsBase.Test.DefaultTangentVector{Vector{Float64}}, ManifoldsBase.Test.DefaultTangentVector{Vector{Float64}}}}
     end
 end
+
+# a factor whose orthogonal basis is twice its orthonormal basis, to tell the two apart
+struct ScaledBasisManifold <: AbstractManifold{ℝ} end
+ManifoldsBase.manifold_dimension(::ScaledBasisManifold) = 2
+ManifoldsBase.representation_size(::ScaledBasisManifold) = (2,)
+function ManifoldsBase.get_vector_orthonormal!(::ScaledBasisManifold, X, p, c, ::ManifoldsBase.RealNumbers)
+    return X .= c
+end
+function ManifoldsBase.get_vector_orthogonal!(::ScaledBasisManifold, X, p, c, ::ManifoldsBase.RealNumbers)
+    return X .= 2 .* c
+end
+function ManifoldsBase.get_coordinates_orthonormal!(::ScaledBasisManifold, c, p, X, ::ManifoldsBase.RealNumbers)
+    return c .= X
+end
+function ManifoldsBase.get_coordinates_orthogonal!(::ScaledBasisManifold, c, p, X, ::ManifoldsBase.RealNumbers)
+    return c .= X ./ 2
+end
+# plain vectors as points and tangent vectors of the product, split into halves
+function ManifoldsBase.submanifold_components(
+        ::ProductManifold{ℝ, Tuple{ScaledBasisManifold, ScaledBasisManifold}}, p::Vector
+    )
+    return view(p, 1:2), view(p, 3:4)
+end
+
+@testset "Product manifold bases with points that are not an ArrayPartition" begin
+    M = ProductManifold(ScaledBasisManifold(), ScaledBasisManifold())
+    p = zeros(4)
+    c = [1.0, 2.0, 3.0, 4.0]
+    for (B, X) in [(DefaultOrthogonalBasis(), 2 .* c), (DefaultOrthonormalBasis(), c)]
+        @test get_vector(M, p, c, B) == X
+        Y = zeros(4)
+        @test get_vector!(M, Y, p, c, B) === Y
+        @test Y == X
+        @test get_coordinates(M, p, X, B) == c
+    end
+end
